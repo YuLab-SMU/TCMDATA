@@ -10,7 +10,8 @@ pug_request(
   body = NULL,
   method = c("GET", "POST"),
   pause = 0.25,
-  max_times = 5
+  max_times = 5,
+  allow_not_found = FALSE
 )
 }
 \arguments{
@@ -25,9 +26,11 @@ Used in both GET and POST requests.}
 
 \item{method}{HTTP method to use, one of \code{"GET"} or \code{"POST"}.}
 
-\item{pause}{Numeric. Base pause (seconds) between retries.}
+\item{pause}{Numeric. Minimum pause (seconds) before each request.}
 
 \item{max_times}{Integer. Maximum number of retry attempts before giving up.}
+
+\item{allow_not_found}{Return NULL for a PubChem NotFound response.}
 }
 \description{
 A lightweight helper to send GET or POST requests to the PubChem PUG-REST API with automatic retry (exponential backoff) and JSON parsing.

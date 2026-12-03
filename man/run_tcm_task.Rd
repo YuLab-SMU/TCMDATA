@@ -25,6 +25,8 @@ A list with:
 }
 \description{
 Executes a natural language task using the provided agent.
+Newly created artifacts are exported to \code{.GlobalEnv}. An export failure
+emits a warning with the artifact ID and error reason; other exports continue.
 }
 \examples{
 \dontrun{

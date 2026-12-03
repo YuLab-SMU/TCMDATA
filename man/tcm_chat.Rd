@@ -39,6 +39,8 @@ The session automatically routes each task to the appropriate tool set,
 so users do not need to call individual functions.
 Plot requests create plot artifacts that are exported to \code{.GlobalEnv}
 under their artifact IDs for direct inspection in RStudio.
+Automatic artifact export failures emit warnings with the artifact ID and
+error reason. The exported-object list includes only successful exports.
 After every turn that executes one or more tools, TCMDATA also exports a
 reproducible replay script to \code{.GlobalEnv} as
 \code{tcm_script_001}, \code{tcm_script_002}, and so on.

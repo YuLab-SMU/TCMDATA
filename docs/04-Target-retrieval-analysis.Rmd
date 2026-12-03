@@ -194,6 +194,49 @@ In addition to the databases detailed above, several other resources are frequen
 Researchers typically query multiple databases and take intersection of the results to form a robust disease target set.
 
 
+## Compound target retrieval from public databases {#compound-target-pubchem}
+
+`get_compound_targets()` retrieves assay-associated targets from PubChem BioAssay and ChEMBL using one or more SMILES strings. It returns a list of data.frames named `pubchem` and `chembl` by default (`source = "all"`); select one database with `source = "pubchem"` or `source = "chembl"`. CIDs are supported for PubChem-only queries. This can help identify compound–target associations not covered by TCMDATA's built-in data, expanding the candidate target range for downstream analysis.
+
+The following example queries aspirin and caffeine. PubChem retains human `Active` outcomes (`taxid = 9606`); ChEMBL retains human IC50, Ki, Kd and EC50 records with relation `=`, units nM and values ≤10,000 nM (`max_nm = 10000`, `organism = "Homo sapiens"`):
+
+```{r pubchem-compound-targets, eval=FALSE}
+library(TCMDATA)
+
+compound_targets <- get_compound_targets(
+  c("CC(=O)Oc1ccccc1C(=O)O", "Cn1cnc2c1c(=O)n(C)c(=O)n2C"),
+  taxid = 9606
+)
+print(head(compound_targets$pubchem[c("cid", "gene_symbol", "aid",
+                             "activity_outcome", "activity_value_um")], 4),
+      row.names = FALSE)
+
+pubchem_genes <- unique(na.omit(compound_targets$pubchem$gene_symbol))
+head(compound_targets$chembl)
+```
+
+Example output from a live query on 2026-12-02 (first four rows; results may change as PubChem is updated):
+
+```text
+  cid gene_symbol    aid activity_outcome activity_value_um
+ 2244       ITGB3  92967           Active               5.0
+ 2244      ITGA2B  92967           Active               5.0
+ 2244       PTGS2 443725           Active               2.4
+ 2244       PTGS2 447529           Active               2.4
+```
+
+For SMILES input, use `from = "smiles"`; set `assay_details = TRUE` to include PubChem assay descriptions, protocols and sources. Each table retains separate assay records, so a gene may appear more than once. An `Active` outcome reflects activity in the reported assay and does not by itself establish direct binding.
+
+The species filters are independent: PubChem defaults to all species (`taxid = NULL`), while ChEMBL defaults to human (`organism = "Homo sapiens"`). Set both explicitly when comparing databases. Repeated input strings are queried once. Inspect `attr(compound_targets$pubchem, "query_info")` and `attr(compound_targets$chembl, "query_info")` for source information, filters and per-compound counts, including compounds with no returned records.
+
+Use `get_pubchem_targets()` or `get_chembl_targets()` to obtain a data.frame directly. For example, `get_chembl_targets("CC(=O)Oc1ccccc1C(=O)O", max_nm = 10000)` queries aspirin directly through ChEMBL SMILES flexmatch and retrieves activity records for the first matched molecule, warning if multiple molecules match. The table includes target IDs and names, measurements, quality comments and assay identifiers. These assay associations do not by themselves establish direct binding; records shared by both databases are not independent evidence. ChEMBL queries require `httr2`, retrieve all activity pages and retry temporary server errors at most twice; unresolved failures stop the query.
+
+ChEMBL target annotations add `gene_symbol`, `target_accession` (UniProt), `component_id` and `target_type`. Each activity is expanded into one row per component and gene symbol, keeping the matching UniProt accession and original activity ID. Missing annotations remain `NA`. A complex-level measurement does not establish binding to each component individually. The `query_info` attribute reports original `activity_records` and expanded `returned` counts. To extract the annotated genes:
+
+```{r chembl-target-genes, eval=FALSE}
+chembl_genes <- unique(na.omit(compound_targets$chembl$gene_symbol))
+```
+
 ## Compound target prediction {#compound-target}
 
 In addition to disease-associated genes, target retrieval on the compound side is also an essential step in network pharmacology analysis. For many herbal ingredients or small-molecule constituents, experimentally validated targets are often incomplete or unavailable in public databases. Therefore, **in silico target prediction** tools are commonly used to expand the candidate target space before downstream intersection, network construction, and enrichment analysis.

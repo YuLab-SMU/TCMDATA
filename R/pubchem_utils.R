@@ -12,12 +12,13 @@
 #'   Used in both GET and POST requests.
 #' @param body Named list of form data to send in the POST body (ignored for GET).
 #' @param method HTTP method to use, one of \code{"GET"} or \code{"POST"}.
-#' @param pause Numeric. Base pause (seconds) between retries.
+#' @param pause Numeric. Minimum pause (seconds) before each request.
 #' @param max_times Integer. Maximum number of retry attempts before giving up.
+#' @param allow_not_found Return NULL for a PubChem NotFound response.
 #'
 #' @keywords internal
 pug_request <- function(path, query = list(), body = NULL, method = c("GET","POST"),
-                        pause = 0.25, max_times = 5) {
+                        pause = 0.25, max_times = 5, allow_not_found = FALSE) {
   if (!requireNamespace("httr", quietly = TRUE)) {
     stop("Package 'httr' is required for pug_request(). Please install it.")
   }
@@ -37,10 +38,19 @@ pug_request <- function(path, query = list(), body = NULL, method = c("GET","POS
   }
   delay <- 0.5
   for (i in seq_len(max_times)) {
+    Sys.sleep(pause)
     resp <- do_req()
     if (httr::status_code(resp) == 200) {
       txt <- httr::content(resp, as = "text", encoding = "UTF-8")
       return(jsonlite::fromJSON(txt, simplifyVector = TRUE))
+    }
+    if (allow_not_found && httr::status_code(resp) == 404) {
+      fault <- httr::content(resp, as = "parsed", type = "application/json")
+      if (identical(fault$Fault$Code, "PUGREST.NotFound")) return(NULL)
+    }
+    if (!httr::status_code(resp) %in% c(429, 500, 502, 503, 504)) {
+      httr::stop_for_status(resp)
+      stop("Unexpected PUG-REST response: ", httr::status_code(resp))
     }
     Sys.sleep(min(delay, 4)); delay <- delay * 2
   }

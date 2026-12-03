@@ -131,6 +131,17 @@ load_tcm_artifact <- function(artifact_id) {
   invisible(artifact_id)
 }
 
+.with_tcm_artifact_export_warning <- function(artifact_id, expr) {
+  tryCatch({
+    force(expr)
+    TRUE
+  }, error = function(e) {
+    warning(sprintf("Failed to export artifact '%s' to .GlobalEnv: %s",
+                    artifact_id, conditionMessage(e)), call. = FALSE)
+    FALSE
+  })
+}
+
 #' Export all stored artifacts to an R environment
 #' @keywords internal
 #' @noRd

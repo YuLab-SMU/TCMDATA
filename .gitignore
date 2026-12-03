@@ -4,6 +4,7 @@
 .Rhistory
 *.RData
 *.Rhistory
+/tcmprofiler.Rproj
 
 # bookdown build artifacts
 docs/_book/

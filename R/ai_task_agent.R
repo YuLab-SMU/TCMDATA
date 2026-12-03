@@ -63,6 +63,8 @@ create_tcm_task_agent <- function(tools = NULL, system_prompt = NULL,
 #' Run a task with a TCM agent
 #'
 #' Executes a natural language task using the provided agent.
+#' Newly created artifacts are exported to \code{.GlobalEnv}. An export failure
+#' emits a warning with the artifact ID and error reason; other exports continue.
 #'
 #' @param agent An Agent object from \code{\link{create_tcm_task_agent}}.
 #' @param task Character. The task description in natural language.
@@ -112,9 +114,8 @@ run_tcm_task <- function(agent, task, model = NULL, verbose = TRUE) {
   # Auto-export only NEW artifacts to global env for RStudio visibility
   new_ids <- setdiff(artifacts$artifact_id, arts_before)
   for (aid in new_ids) {
-    tryCatch(
-      assign(aid, load_tcm_artifact(aid), envir = globalenv()),
-      error = function(e) NULL
+    .with_tcm_artifact_export_warning(
+      aid, assign(aid, load_tcm_artifact(aid), envir = globalenv())
     )
   }
 
@@ -204,6 +205,8 @@ tcm_agent <- function(task,
 #' so users do not need to call individual functions.
 #' Plot requests create plot artifacts that are exported to \code{.GlobalEnv}
 #' under their artifact IDs for direct inspection in RStudio.
+#' Automatic artifact export failures emit warnings with the artifact ID and
+#' error reason. The exported-object list includes only successful exports.
 #' After every turn that executes one or more tools, TCMDATA also exports a
 #' reproducible replay script to \code{.GlobalEnv} as
 #' \code{tcm_script_001}, \code{tcm_script_002}, and so on.
@@ -604,15 +607,17 @@ tcm_chat <- function(model = NULL, verbose = TRUE, stream = TRUE,
       new_count <- arts_after - arts_before
       if (new_count > 0) {
         new_ids <- utils::tail(arts_after_df$artifact_id, new_count)
+        exported_ids <- character(0)
         for (nid in new_ids) {
-          tryCatch(
-            assign(nid, load_tcm_artifact(nid), envir = globalenv()),
-            error = function(e) NULL
+          exported <- .with_tcm_artifact_export_warning(
+            nid, assign(nid, load_tcm_artifact(nid), envir = globalenv())
           )
+          if (exported) exported_ids <- c(exported_ids, nid)
         }
         cat(yellow_text(paste0("  + ", new_count, " artifact(s)  (total: ",
                              arts_after, ")  [exported: ",
-                             paste(new_ids, collapse = ", "), "]")), "\n")
+                             if (length(exported_ids)) paste(exported_ids, collapse = ", ") else "none",
+                             "]")), "\n")
       }
 
       # Preserve the exact executed tool sequence as a replayable R script.

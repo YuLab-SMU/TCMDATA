@@ -1,3 +1,8 @@
+# TCMDATA 1.0.1
+*Released: 2026-12-03*
+- Added compound–target queries for PubChem and ChEMBL, supporting batch inputs, gene annotations, and assay metadata.
+- Fixed silent AI artifact export failures by adding informative warnings and reporting only successfully exported objects.
+
 # TCMDATA 1.0.0
 *Released: 2026-07-11*
 
